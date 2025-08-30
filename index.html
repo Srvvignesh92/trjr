@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Tools – P&L & Lot Size</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#f0f3f7; padding:20px; }
+    .container { max-width: 980px; margin: 0 auto; background:#fff; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.08); padding:22px; }
+    h1 { text-align:center; margin: 0 0 14px; }
+    nav { display:flex; justify-content:center; gap:12px; margin-bottom:18px; flex-wrap: wrap; }
+    nav button { padding:10px 18px; border:none; border-radius:10px; background:#667eea; color:#fff; font-weight:700; cursor:pointer; }
+    nav button.active { background:#4c5bd6; }
+    .hidden { display:none; }
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-bottom:14px; }
+    .form-group { display:flex; flex-direction:column; }
+    label { font-weight:600; margin-bottom:6px; }
+    input, select { padding:10px; border:1px solid #cfd7df; border-radius:8px; background:#fff; }
+    input:focus, select:focus { outline:none; border-color:#667eea; box-shadow:0 0 0 3px rgba(102,126,234,.15); }
+    .calc-btn { width:100%; margin-top:6px; padding:12px; border:none; border-radius:10px; background:#667eea; color:#fff; font-size:1rem; font-weight:700; cursor:pointer; }
+    .results { margin-top:16px; padding:14px; border-radius:10px; background:#f8fafc; display:none; }
+    .result-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+    .result-item { background:#fff; border:1px solid #e5e9ef; border-radius:10px; padding:12px; text-align:center; }
+    .value { font-size:1.3rem; font-weight:800; }
+    .profit { color:#27ae60; } .loss { color:#e74c3c; } .neutral { color:#2c3e50; }
+    .trade-log { margin-top:18px; background:#fff; padding:14px; border-radius:10px; border:1px solid #e5e9ef; }
+    .trade-item { padding:10px; margin-bottom:8px; background:#f4f6f8; border-left:4px solid #667eea; border-radius:8px; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💹 Trading Tools</h1>
+    <nav>
+      <button id="pnlTab" class="active">📈 P&L Calculator</button>
+      <button id="lotTab">⚖️ Lot Size Calculator</button>
+    </nav>
+
+    <!-- P&L CALCULATOR -->
+    <section id="pnlSection">
+      <form id="tradeForm">
+        <div class="form-grid">
+          <div class="form-group"><label for="tradeDate">📅 Date</label><input type="date" id="tradeDate" required></div>
+
+          <div class="form-group"><label for="instrument">💰 Instrument</label>
+            <select id="instrument" required>
+              <option value="">-- Select Instrument --</option>
+              <optgroup label="Forex">
+                <option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option>
+                <option value="USDJPY">USD/JPY</option><option value="USDCHF">USD/CHF</option>
+                <option value="AUDUSD">AUD/USD</option><option value="USDCAD">USD/CAD</option>
+                <option value="NZDUSD">NZD/USD</option><option value="EURJPY">EUR/JPY</option>
+                <option value="GBPJPY">GBP/JPY</option><option value="EURGBP">EUR/GBP</option>
+              </optgroup>
+              <optgroup label="Commodities & Metals">
+                <option value="XAUUSD">Gold (XAU/USD)</option>
+                <option value="XAGUSD">Silver (XAG/USD)</option>
+                <option value="WTI">Crude Oil (WTI)</option>
+                <option value="BRENT">Brent Oil</option>
+              </optgroup>
+              <optgroup label="Crypto">
+                <option value="BTCUSD">Bitcoin (BTC/USD)</option>
+                <option value="ETHUSD">Ethereum (ETH/USD)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="form-group"><label for="entryPrice">📈 Entry Price</label>
+            <input type="number" id="entryPrice" inputmode="decimal" step="any" required></div>
+          <div class="form-group"><label for="exitPrice">📉 Exit Price (Optional)</label>
+            <input type="number" id="exitPrice" inputmode="decimal" step="any"></div>
+          <div class="form-group"><label for="stopLossPrice">🛑 Stop Loss Price</label>
+            <input type="number" id="stopLossPrice" inputmode="decimal" step="any"></div>
+          <div class="form-group"><label for="accountSize">💼 Account Size ($)</label>
+            <input type="number" id="accountSize" inputmode="decimal" step="0.01" required></div>
+          <div class="form-group"><label for="lotSize">⚖️ Lot Size</label>
+            <input type="number" id="lotSize" inputmode="decimal" step="0.01" required></div>
+          <div class="form-group"><label for="riskPercent">⚠️ Risk %</label>
+            <input type="number" id="riskPercent" inputmode="decimal" step="0.1" required></div>
+          <div class="form-group"><label for="tradeType">📊 Trade Type</label>
+            <select id="tradeType" required><option value="buy">Buy (Long)</option><option value="sell">Sell (Short)</option></select></div>
+        </div>
+        <button class="calc-btn" type="submit">🚀 Calculate P&L</button>
+      </form>
+
+      <div id="results" class="results">
+        <div class="result-grid">
+          <div class="result-item"><h3>Position Value</h3><div id="positionValue" class="value neutral">$0</div></div>
+          <div class="result-item"><h3>Risk Amount</h3><div id="riskAmount" class="value neutral">$0</div></div>
+          <div class="result-item"><h3>Pip/Point Value</h3><div id="pipValue" class="value neutral">$0</div></div>
+          <div class="result-item"><h3>Current P&L</h3><div id="currentPL" class="value neutral">$0</div></div>
+          <div class="result-item"><h3>Pip/Point Diff</h3><div id="pipDifference" class="value neutral">0</div></div>
+          <div class="result-item"><h3>ROI</h3><div id="roi" class="value neutral">0%</div></div>
+          <div class="result-item"><h3>Max Loss (SL)</h3><div id="stopLossAmount" class="value loss">$0</div></div>
+        </div>
+      </div>
+
+      <div class="trade-log">
+        <div class="actions">
+          <button id="exportBtn" class="calc-btn" style="width:auto; background:#16a34a">📤 Copy Journal for Notes</button>
+          <button id="clearBtn" class="calc-btn" style="width:auto; background:#e11d48">🗑️ Clear Journal</button>
+        </div>
+        <h3>📋 Trade Journal</h3>
+        <div id="tradeHistory">No trades logged yet</div>
+      </div>
+    </section>
+
+    <!-- LOT SIZE CALCULATOR -->
+    <section id="lotSection" class="hidden">
+      <form id="lotForm">
+        <div class="form-grid">
+          <div class="form-group"><label for="lsAccountSize">💼 Account Size ($)</label><input type="number" id="lsAccountSize" inputmode="decimal" step="0.01" required></div>
+          <div class="form-group"><label for="lsRiskPercent">⚠️ Risk %</label><input type="number" id="lsRiskPercent" inputmode="decimal" step="0.1" required></div>
+
+          <div class="form-group"><label for="lsInstrument">💰 Instrument</label>
+            <select id="lsInstrument" required>
+              <option value="">-- Select Instrument --</option>
+              <optgroup label="Forex">
+                <option value="EURUSD">EUR/USD</option><option value="GBPUSD">GBP/USD</option>
+                <option value="USDJPY">USD/JPY</option><option value="USDCHF">USD/CHF</option>
+                <option value="AUDUSD">AUD/USD</option><option value="USDCAD">USD/CAD</option>
+                <option value="NZDUSD">NZD/USD</option><option value="EURJPY">EUR/JPY</option>
+                <option value="GBPJPY">GBP/JPY</option><option value="EURGBP">EUR/GBP</option>
+              </optgroup>
+              <optgroup label="Commodities & Metals">
+                <option value="XAUUSD">Gold (XAU/USD)</option>
+                <option value="XAGUSD">Silver (XAG/USD)</option>
+                <option value="WTI">Crude Oil (WTI)</option>
+                <option value="BRENT">Brent Oil</option>
+              </optgroup>
+              <optgroup label="Crypto">
+                <option value="BTCUSD">Bitcoin (BTC/USD)</option>
+                <option value="ETHUSD">Ethereum (ETH/USD)</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div class="form-group"><label for="lsEntryPrice">📈 Entry Price</label><input type="number" id="lsEntryPrice" inputmode="decimal" step="any" required></div>
+          <div class="form-group"><label for="lsStopLoss">🛑 Stop Loss Price</label><input type="number" id="lsStopLoss" inputmode="decimal" step="any" required></div>
+        </div>
+        <button class="calc-btn" type="submit">🧮 Calculate Lot Size</button>
+      </form>
+      <div id="lotResults" class="results">
+        <div class="result-grid">
+          <div class="result-item"><h3>Risk Amount</h3><div id="lsRiskAmount" class="value neutral">$0</div></div>
+          <div class="result-item"><h3>Stop Distance</h3><div id="lsDistance" class="value neutral">0</div></div>
+          <div class="result-item"><h3>Pip/Point Value (1 lot)</h3><div id="lsPipVal" class="value neutral">$0</div></div>
+          <div class="result-item"><h3>Recommended Lot</h3><div id="lsLotOut" class="value neutral">0.00</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+  // ====== Navigation ======
+  const pnlTab = document.getElementById('pnlTab');
+  const lotTab = document.getElementById('lotTab');
+  const pnlSection = document.getElementById('pnlSection');
+  const lotSection = document.getElementById('lotSection');
+  pnlTab.addEventListener('click',()=>{ pnlSection.classList.remove('hidden'); lotSection.classList.add('hidden'); pnlTab.classList.add('active'); lotTab.classList.remove('active'); });
+  lotTab.addEventListener('click',()=>{ lotSection.classList.remove('hidden'); pnlSection.classList.add('hidden'); lotTab.classList.add('active'); pnlTab.classList.remove('active'); });
+
+  // Default date
+  document.getElementById('tradeDate').value = new Date().toISOString().split('T')[0];
+
+  // ====== Instrument meta (per 1.00 lot) ======
+  // valuePerUnitPerLot is USD per 1 pip (forex) or per 1 point/$ (non-forex) for one standard lot.
+  const META = {
+    // Forex (USD quote ~ $10/lot/pip, JPY pairs ~ $9.1/lot/pip)
+    EURUSD:{mult:10000,val:10,unit:'pips'}, GBPUSD:{mult:10000,val:10,unit:'pips'}, AUDUSD:{mult:10000,val:10,unit:'pips'}, NZDUSD:{mult:10000,val:10,unit:'pips'},
+    USDCHF:{mult:10000,val:10,unit:'pips'}, USDCAD:{mult:10000,val:10,unit:'pips'}, EURGBP:{mult:10000,val:10,unit:'pips'},
+    USDJPY:{mult:100, val:9.1,unit:'pips'}, EURJPY:{mult:100,val:9.1,unit:'pips'}, GBPJPY:{mult:100,val:9.1,unit:'pips'},
+    // Metals/Commodities (per $1 move per lot)
+    XAUUSD:{mult:1,val:100,unit:'points'}, XAGUSD:{mult:1,val:5000,unit:'points'}, WTI:{mult:1,val:1000,unit:'points'}, BRENT:{mult:1,val:1000,unit:'points'},
+    // Crypto (assume lot = 1 coin unless stated)
+    BTCUSD:{mult:1,val:1,unit:'points'}, ETHUSD:{mult:1,val:10,unit:'points'}
+  };
+  function getMeta(sym){
+    if(META[sym]) return META[sym];
+    // default treat as non-JPY forex with USD quote
+    return {mult:10000,val:10,unit:'pips'};
+  }
+
+  // ====== Journal persistence (localStorage) ======
+  let trades = JSON.parse(localStorage.getItem('trades')||'[]');
+  function saveTrades(){ localStorage.setItem('trades', JSON.stringify(trades)); }
+  function renderJournal(){
+    const history = document.getElementById('tradeHistory');
+    if(!trades.length){ history.innerHTML = 'No trades logged yet'; return; }
+    history.innerHTML = trades.map(t=>{
+      const cls = t.pnl>0?'profit':(t.pnl<0?'loss':'neutral');
+      return `<div class="trade-item">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <strong>${t.instrument} – ${t.type.toUpperCase()}</strong>
+          <span class="${cls}">$${t.pnl.toFixed(2)}</span>
+        </div>
+        <div style="color:#64748b;font-size:.9rem;">
+          📅 ${t.date} | Lot: ${t.lot} | Entry: ${t.entry} | Exit: ${t.exit ?? 'Open'} | SL: ${t.stop ?? 'n/a'} | ${t.unitDiff.toFixed(2)} ${t.unitLabel}
+        </div>
+      </div>`;
+    }).reverse().join('');
+  }
+  renderJournal();
+
+  document.getElementById('exportBtn').addEventListener('click',()=>{
+    const text = trades.map(t=>`${t.date} | ${t.instrument} | ${t.type.toUpperCase()} | Lot ${t.lot} | Entry ${t.entry} | Exit ${t.exit ?? 'Open'} | SL ${t.stop ?? 'n/a'} | P/L $${t.pnl.toFixed(2)} | MaxLoss $${t.maxLoss.toFixed(2)}`).join('\n');
+    navigator.clipboard.writeText(text).then(()=>alert('Copied. Open Apple Notes and paste.')).catch(()=>alert('Copy failed. Select and copy manually:\n\n'+text));
+  });
+  document.getElementById('clearBtn').addEventListener('click',()=>{ if(confirm('Clear all journal entries?')){ trades=[]; saveTrades(); renderJournal(); } });
+
+  // ====== Helpers ======
+  function signedUnits(entry, exit, type, mult){
+    if(exit==null || isNaN(exit)) return 0;
+    let diff = (exit - entry) * mult; // positive if exit>entry
+    return (type === 'sell') ? -diff : diff; // invert for shorts
+  }
+
+  // ====== P&L Calculator ======
+  document.getElementById('tradeForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const data = {
+      date: tradeDate.value,
+      instrument: instrument.value,
+      entry: parseFloat(entryPrice.value),
+      exit: exitPrice.value ? parseFloat(exitPrice.value) : null,
+      stop: stopLossPrice.value ? parseFloat(stopLossPrice.value) : null,
+      account: parseFloat(accountSize.value),
+      lot: parseFloat(lotSize.value),
+      risk: parseFloat(riskPercent.value),
+      type: tradeType.value
+    };
+
+    const meta = getMeta(data.instrument);
+    const valuePerUnitForLot = meta.val * data.lot; // $ per pip/point for THIS lot
+    const posValue = data.lot * 100000; // generic estimate
+    const riskAmt = data.account * (data.risk/100);
+
+    const units = signedUnits(data.entry, data.exit, data.type, meta.mult); // pips or points (signed)
+    const pnl = units * meta.val * data.lot;
+    const roi = data.account ? (pnl / data.account) * 100 : 0;
+
+    const slUnitsAbs = (data.stop!=null) ? Math.abs((data.stop - data.entry) * meta.mult) : 0;
+    const maxLoss = slUnitsAbs * meta.val * data.lot; // always positive
+
+    // Results UI
+    const res = document.getElementById('results');
+    res.style.display='block';
+    document.getElementById('positionValue').textContent = `$${posValue.toLocaleString()}`;
+    document.getElementById('riskAmount').textContent = `$${riskAmt.toFixed(2)}`;
+    document.getElementById('pipValue').textContent = `$${valuePerUnitForLot.toFixed(2)}`;
+    document.getElementById('currentPL').textContent = `$${pnl.toFixed(2)}`;
+    document.getElementById('pipDifference').textContent = `${units.toFixed(2)} ${meta.unit}`;
+    document.getElementById('roi').textContent = `${roi.toFixed(2)}%`;
+    document.getElementById('stopLossAmount').textContent = data.stop!=null ? `$${maxLoss.toFixed(2)}` : '$0';
+
+    const plEl = document.getElementById('currentPL');
+    const roiEl = document.getElementById('roi');
+    plEl.className = 'value ' + (pnl>0?'profit':pnl<0?'loss':'neutral');
+    roiEl.className = plEl.className;
+
+    // Ask to save
+    if(data.exit!=null && confirm('Save this trade to the journal?')){
+      trades.push({
+        ...data,
+        pnl, maxLoss, unitDiff: Math.abs(units), unitLabel: meta.unit
+      });
+      saveTrades();
+      renderJournal();
+    }
+  });
+
+  // ====== Lot Size Calculator ======
+  document.getElementById('lotForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const account = parseFloat(lsAccountSize.value);
+    const riskPct = parseFloat(lsRiskPercent.value);
+    const entry = parseFloat(lsEntryPrice.value);
+    const stop = parseFloat(lsStopLoss.value);
+    const inst = lsInstrument.value;
+
+    const meta = getMeta(inst);
+    const riskAmt = account * (riskPct/100);
+    const distanceUnits = Math.abs((stop - entry) * meta.mult); // pips/points absolute
+    if(distanceUnits === 0){ alert('Stop loss must differ from entry.'); return; }
+
+    // value per unit per 1.00 lot is meta.val → so lot = risk / (distance * meta.val)
+    const lot = riskAmt / (distanceUnits * meta.val);
+
+    // Output
+    const box = document.getElementById('lotResults');
+    box.style.display='block';
+    document.getElementById('lsRiskAmount').textContent = `$${riskAmt.toFixed(2)}`;
+    document.getElementById('lsDistance').textContent = `${distanceUnits.toFixed(2)} ${meta.unit}`;
+    document.getElementById('lsPipVal').textContent = `$${meta.val.toFixed(2)}`;
+    document.getElementById('lsLotOut').textContent = `${lot.toFixed(2)}`;
+  });
+</script>
+</body>
+</html>
